@@ -28,6 +28,13 @@ if [ -f "$pw_defaults" ] && ! grep -q "/sbin/fw4" "$pw_defaults"; then
     sed -i 's/\[ -x "\/sbin\/fw3" \]/\[ -x "\/sbin\/fw3" \] \&\& \[ ! -x "\/sbin\/fw4" \]/g' "$pw_defaults"
 fi
 
+# 修复 luci-app-upnp 无法解析带有 counter 计数器的 nftables UPnP 规则导致网页显示空白的 Bug（具备严格幂等性与安全性）
+for upnp_file in feeds/luci/applications/luci-app-upnp/root/usr/share/rpcd/ucode/luci.upnp package/feeds/luci/luci-app-upnp/root/usr/share/rpcd/ucode/luci.upnp; do
+    if [ -f "$upnp_file" ] && ! grep -F -q '.*dnat ip to' "$upnp_file"; then
+        sed -i --follow-symlinks 's/th dport (\[0-9\]+) dnat ip to/th dport ([0-9]+) .*dnat ip to/' "$upnp_file"
+    fi
+done
+
 # Modify default theme
 #sed -i 's/luci-theme-bootstrap/luci-theme-material/g' feeds/luci/collections/luci/Makefile
 
