@@ -35,6 +35,29 @@ for upnp_file in feeds/luci/applications/luci-app-upnp/root/usr/share/rpcd/ucode
     fi
 done
 
+# 修复 Argon 主题下「状态-信道分析」5GHz 标签页因 display:none 导致画布宽度为 0 及 160MHz 信号 NaN 消失的 Bug（具备严格幂等性与安全性）
+for argon_css in feeds/luci/themes/luci-theme-argon/htdocs/luci-static/argon/css/cascade.css package/feeds/luci/luci-theme-argon/htdocs/luci-static/argon/css/cascade.css; do
+    if [ -f "$argon_css" ] && ! grep -F -q 'admin-status-channel_analysis' "$argon_css"; then
+        cat << 'EOF' >> "$argon_css"
+
+/* Fix Channel Analysis hidden tab (5GHz) zero-width SVG calculation */
+[data-page="admin-status-channel_analysis"] [data-tab-title]:not([data-tab-active="true"]) {
+  display: block !important;
+  height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+EOF
+    fi
+done
+
+for ca_js in feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/channel_analysis.js package/feeds/luci/luci-mod-status/htdocs/luci-static/resources/view/status/channel_analysis.js; do
+    if [ -f "$ca_js" ] && ! grep -F -q 'if (chan_offset == null) return;' "$ca_js"; then
+        sed -i --follow-symlinks 's/const chan_offset = offset_tbl\[channel\];/const chan_offset = offset_tbl[channel]; if (chan_offset == null) return;/' "$ca_js"
+    fi
+done
+
 # Modify default theme
 #sed -i 's/luci-theme-bootstrap/luci-theme-material/g' feeds/luci/collections/luci/Makefile
 
